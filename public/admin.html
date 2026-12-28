@@ -1,0 +1,20 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>FLEUR · Заказы</title>
+<style>body{margin:0;background:#F5EFE5;color:#30121F;font:14px/1.6 Manrope,system-ui,sans-serif;padding:24px 5vw 60px}h1{font:400 44px Georgia,serif;margin:0 0 16px}input,button{font:inherit;padding:10px 14px;margin:4px 4px 4px 0;border:1px solid #30121f55;background:transparent;color:inherit}button{cursor:pointer}button.go{background:#30121F;color:#F5EFE5}
+article{border-top:1px solid #B99A62;padding:18px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 30px}b{font:400 24px Georgia,serif}.tag{text-transform:uppercase;letter-spacing:.16em;font-size:11px;color:#501C2D}</style>
+<h1>Заказы</h1><form id="f"><input name="email" type="email" placeholder="Email" autocomplete="username" required><input name="password" type="password" placeholder="Пароль" autocomplete="current-password" required><button class="go">Войти</button></form>
+<p id="msg" role="status"></p><div id="bar" hidden><button id="reload">Обновить</button><button id="out">Выйти</button></div><div id="list"></div>
+<script>
+const NAME={pending:'Новый',confirmed:'Подтверждён',preparing:'Собирается',ready:'Готов',out_for_delivery:'В пути',delivered:'Доставлен',cancelled:'Отменён'},
+NEXT={pending:'confirmed',confirmed:'preparing',preparing:'ready',ready:'out_for_delivery',out_for_delivery:'delivered'},
+ERR={bad_login:'Неверный email или пароль.',not_admin:'У этого аккаунта нет прав администратора.',sign_in:'Войдите снова.',bad_change:'Статус нельзя изменить.'};
+const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let token=sessionStorage.getItem('fleur-admin');
+async function api(body){const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json',...(token&&{Authorization:'Bearer '+token})},body:JSON.stringify(body)}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error);return d}
+function signed(on){$('#f').hidden=on;$('#bar').hidden=!on;if(!on){token=null;sessionStorage.removeItem('fleur-admin');$('#list').innerHTML=''}}
+async function load(body={action:'list'}){try{const o=await api(body);signed(true);$('#msg').textContent=o.length?'':'Заказов пока нет.';
+$('#list').innerHTML=o.map(x=>`<article><div><b>FL-${String(x.id).padStart(6,'0')}</b><div class="tag">${NAME[x.status]}</div>${Number(x.total_uzs).toLocaleString('ru-RU')} сум</div><div>${x.order_items.map(i=>esc(i.qty+' × '+i.name)).join('<br>')}<br><i>${esc(x.message)}</i></div><div>${esc(x.customer_name)}, ${esc(x.phone)}<br>Получатель: ${esc(x.recipient_name)}<br>${esc(x.address)}<br>${esc(x.delivery_date)}</div><div>${NEXT[x.status]?`<button class="go" data-id="${x.id}" data-s="${NEXT[x.status]}">→ ${NAME[NEXT[x.status]]}</button><button data-id="${x.id}" data-s="cancelled">Отменить</button>`:''}</div></article>`).join('')}
+catch(e){$('#msg').textContent=ERR[e.message]||'Не получилось. Попробуйте ещё раз.';if(['sign_in','not_admin'].includes(e.message))signed(false)}}
+$('#f').onsubmit=async e=>{e.preventDefault();try{token=(await api({action:'login',...Object.fromEntries(new FormData(e.target))})).token;sessionStorage.setItem('fleur-admin',token);e.target.reset();load()}catch(x){$('#msg').textContent=ERR[x.message]||'Не получилось войти.'}};
+$('#list').onclick=e=>{const d=e.target.dataset;if(!d.s)return;if(d.s==='cancelled'&&!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Точно отменить?';return}e.target.disabled=true;load({action:'status',id:+d.id,status:d.s})};
+$('#reload').onclick=()=>load();$('#out').onclick=()=>{signed(false);$('#msg').textContent=''};if(token)load();
+</script>

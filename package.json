@@ -1,1 +1,13 @@
-{"name":"fleur","private":true,"type":"module","scripts":{"test":"node test.mjs && node test-notify.mjs","notify":"node --env-file=.env notify.mjs","smoke":"node --env-file=.env smoke.mjs"}}
+{
+    "name": "fleur",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "test": "node test.mjs && node test-notify.mjs && node test-admin.mjs",
+        "notify": "node --env-file=.env notify.mjs",
+        "smoke": "node --env-file=.env smoke.mjs"
+    },
+    "devDependencies": {
+        "vercel": "^69.10.0"
+    }
+}

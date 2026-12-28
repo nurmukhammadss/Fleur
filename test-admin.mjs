@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+Object.assign(process.env, { SUPABASE_URL: 'http://mock', SUPABASE_ANON_KEY: 'sb_publishable_x' });
+let isAdmin = true; const seen = [];
+globalThis.fetch = async (url, o) => { seen.push(url); const j = d => new Response(JSON.stringify(d));
+  if (url.includes('/auth/')) return j({ access_token: 't' });
+  if (url.includes('is_admin')) return j(isAdmin);
+  return j([]); };
+const { default: h } = await import('./api/admin.js');
+const run = async (body, auth) => { const r = { setHeader() {}, status(c) { this.code = c; return this }, json(d) { this.data = d } }; await h({ method: 'POST', body, headers: auth ? { authorization: 'Bearer t' } : {} }, r); return r };
+assert.equal((await run({ action: 'login', email: 'a@b.c', password: 'x' })).data.token, 't');
+assert.equal((await run({ action: 'list' })).code, 401);
+assert.equal((await run({ action: 'status', id: 1, status: 'confirmed' }, true)).code, 200);
+assert.ok(seen.some(u => u.includes('set_order_status')));
+assert.equal((await run({ action: 'status', id: 1, status: 'hacked' }, true)).code, 400);
+isAdmin = false; seen.length = 0; assert.equal((await run({ action: 'list' }, true)).code, 403); assert.equal(seen.length, 1);
+console.log('admin tests passed');

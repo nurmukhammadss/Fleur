@@ -10,7 +10,7 @@ export async function db(path, body) {
     { method: body ? 'POST' : 'GET', headers, body: body && JSON.stringify(body), signal: AbortSignal.timeout(10000) });
   const data = await r.json().catch(() => null);
   if (r.ok) return data;
-  const known = ['bad_cart', 'past_date', 'unknown_product', 'not_enough_stock'].includes(data?.message);
+  const known = ['bad_cart', 'past_date', 'unknown_product', 'not_enough_stock', 'too_many_orders'].includes(data?.message);
   const input = ['23514', '23502', '22007', '22008', '22P02'].includes(data?.code);
   if (!known && !input) console.error('supabase', r.status, data?.code, data?.message);
   throw Object.assign(new Error(known ? data.message : input ? 'bad_input' : 'server_error'), { status: known || input ? 400 : 502 });
