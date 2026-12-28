@@ -37,3 +37,13 @@ export async function flush(limit) {
   }
   return out;
 }
+export async function direct(c, lines) {
+  if (!env().TELEGRAM_BOT_TOKEN || !env().TELEGRAM_CHAT_ID) return console.error('notify', 'TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is missing');
+  const result = await send([
+    'New FLEUR order', '',
+    `Customer: ${c.customer_name}, ${c.phone}`, `Recipient: ${c.recipient_name}`,
+    `Address: ${c.address}`, `Delivery date: ${c.delivery_date}`, c.message ? `Card message: ${c.message}` : null, '',
+    ...lines
+  ].filter(l => l !== null).join('\n'));
+  if (!result.p_ok) console.error('notify', result.p_error);
+}
